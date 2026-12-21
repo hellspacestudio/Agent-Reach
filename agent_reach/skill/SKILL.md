@@ -1,7 +1,9 @@
 ---
 name: agent-reach
 description: >
-  只读读取各平台内容：搜索、读帖、看评论、取字幕、查行情和职位。
+  只读读取各平台内容：搜索、读帖、看评论、取字幕、看视频、查行情和职位。
+  ALWAYS use for watching any video (YouTube, Instagram reels, TikTok, X, Facebook,
+  Vimeo, Bilibili or any video link): `agent-reach video watch <url>`.
   Use when 用户提到或贴出链接：小红书/xiaohongshu、B站/bilibili、Twitter/X、Reddit、
   YouTube（字幕、转录）、GitHub、V2EX、雪球/股票行情、LinkedIn/Boss直聘 职位、
   Instagram、Facebook、小宇宙播客；或说"帮我搜/看看/读一下这个链接"而自带网页搜索/读取不可用、失败或拿不到正文；
@@ -34,6 +36,24 @@ agent-reach <渠道> <动作> [参数]          # 例：agent-reach xiaohongshu 
 agent-reach read <链接>                   # 按链接自动选渠道
 ```
 
+## 看视频（watch any video）
+
+用户要"看/看懂/总结/分析"任何视频（YouTube、Instagram reel、TikTok、X、Facebook、B站、Vimeo 或任何视频链接）时，**一律**用：
+
+```bash
+agent-reach video watch <链接> [--frames 12] [--whisper_model base] [--transcript auto|captions|none]
+```
+
+它会下载视频、按时间均匀截帧并拼一张 `contact_sheet`、取字幕（没有字幕时用本地 Whisper 或已配置的 Groq/OpenAI 转录）。
+拿到结果后：
+
+1. 用你的看图工具打开 `items[0].raw.contact_sheet`（需要细节再看 `raw.frames[].path`，文件名里有秒数）。
+2. 读 `items[0].text`（字幕或带时间戳的转录）和 `raw.description`。
+3. 结合画面和声音回答；只说你真看到、听到的。没转录时说明 `raw.transcript_note` / `raw.whisper_error`。
+
+`PLATFORM_BLOCKED`（含 "site rate limit"）或 `DOWNLOAD_FAILED` 常见于云服务器 IP 被网站拦截：不要换客户端、换 cookie 或反复重试，
+改在用户自己的电脑上跑同一条命令（例如通过远程会话）。只拿到文字信息时，要明确说没有看到视频画面。
+
 ## 结果与错误
 
 - `ok: true` → 内容在 `items`，每条有 `title / url / author / published_at / text`，原始数据在 `raw`。
@@ -48,6 +68,7 @@ agent-reach read <链接>                   # 按链接自动选渠道
 | `RATE_LIMITED` | 平台限流，Reach 已暂停该渠道；按 `retry_after_seconds` 等，不换后端 |
 | `PLATFORM_BLOCKED` | 平台要求验证（验证码/风控）。停下，请用户在官方页面处理；不换账号、不换后端 |
 | `BUSY` | 排队等了 2 分钟浏览器仍然满，或用户正开着登录窗口。过一会儿、或等用户说登好了再试；不关窗口、不切换配置 |
+| `DOWNLOAD_FAILED` | `video watch` 在这台机器下载失败。到用户自己的电脑上跑同一条命令，或退回该站渠道的 read/subtitle |
 | `NOT_FOUND` | 内容不存在，核对链接或 ID |
 | `BAD_INPUT` | 参数不对，跑 `agent-reach channels` 看用法 |
 

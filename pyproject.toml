@@ -35,6 +35,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Local speech-to-text for `agent-reach video watch` (no API key needed).
+watch = [
+    "faster-whisper>=1.1",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.8",
